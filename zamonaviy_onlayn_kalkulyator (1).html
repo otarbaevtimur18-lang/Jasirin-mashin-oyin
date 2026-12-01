@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulyator Pro — Zamonaviy Onlayn Kalkulyator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Maxsus skrollbar va animatsiyalar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+
+        .calc-btn {
+            transition: all 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .calc-btn:active,
+        .calc-btn.key-active {
+            transform: scale(0.94);
+            filter: brightness(1.15);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5);
+        }
+
+        /* Glassmorphism fon effektlari */
+        .bg-grid-pattern {
+            background-size: 32px 32px;
+            background-image: radial-gradient(circle, rgba(99, 102, 241, 0.12) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col font-sans bg-grid-pattern transition-colors duration-300 selection:bg-indigo-500 selection:text-white">
+
+    <!-- Dekorativ yorug'lik dog'lari -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-24 -left-24 w-96 h-96 bg-indigo-500/20 dark:bg-indigo-600/15 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 right-0 w-96 h-96 bg-purple-500/20 dark:bg-purple-600/15 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- Yuqori navigatsiya paneli (Header) -->
+    <header class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-calculator text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">
+                    Kalkulyator Pro
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Aniq, tezkor va ko'p funksiyali hisoblagich</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Boshqotirma (Maxfiy kodni topish) tugmasi -->
+            <button onclick="toggleModal('puzzleModal')" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-semibold transition shadow-sm flex items-center gap-1.5" title="Maxfiy poyga kodini topish">
+                <i class="fa-solid fa-puzzle-piece"></i>
+                <span class="hidden sm:inline">Boshqotirma</span>
+            </button>
+
+            <!-- Klaviatura yorliqlari haqida ma'lumot tugmasi -->
+            <button onclick="toggleModal('shortcutsModal')" class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 text-slate-600 dark:text-slate-300 transition shadow-sm" title="Klaviatura tugmalari">
+                <i class="fa-regular fa-keyboard"></i>
+            </button>
+
+            <!-- Mobil ekranlar uchun tarix tugmasi -->
+            <button onclick="toggleMobileHistory()" class="lg:hidden p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 text-slate-600 dark:text-slate-300 transition shadow-sm relative" title="Hisob-kitoblar tarixi">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span id="mobileHistoryBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-indigo-500 rounded-full"></span>
+            </button>
+
+            <!-- Kun/Tun mavzusi tugmasi -->
+            <button onclick="toggleTheme()" id="themeToggleBtn" class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 text-slate-600 dark:text-slate-300 transition shadow-sm" title="Mavzuni o'zgartirish">
+                <i id="themeIcon" class="fa-solid fa-sun text-amber-400"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Asosiy kontent (Kalkulyator + Tarix paneli) -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-2 sm:py-6 flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6">
+
+        <!-- KALKULYATOR ASOSIY QUTI -->
+        <div class="w-full max-w-md lg:max-w-lg flex flex-col bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800/90 rounded-3xl shadow-2xl shadow-slate-900/10 dark:shadow-black/50 p-4 sm:p-6">
+            
+            <!-- Rejim tanlash paneli (Oddiy / Ilmiy) va burchak o'lchovi (DEG/RAD) -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/80">
+                    <button id="btnBasicMode" onclick="setMode('basic')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">
+                        Oddiy
+                    </button>
+                    <button id="btnSciMode" onclick="setMode('scientific')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                        Ilmiy
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="angleUnitBtn" onclick="toggleAngleUnit()" class="hidden px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition" title="Burchak birligini almashtirish">
+                        DEG
+                    </button>
+                    <button onclick="copyResult()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center gap-1.5" title="Natijani nusxalash">
+                        <i class="fa-regular fa-copy"></i>
+                        <span class="hidden sm:inline">Nusxa</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- EKRAN (Display) -->
+            <div class="relative w-full bg-slate-100/90 dark:bg-slate-950/80 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 sm:p-5 mb-5 flex flex-col justify-between min-h-[124px] sm:min-h-[140px] overflow-hidden">
+                <!-- Yuqori qator: kiritilayotgan ifoda -->
+                <div class="w-full flex items-center justify-between gap-2">
+                    <span id="memoryIndicator" class="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-500 opacity-0 transition-opacity">M</span>
+                    <div id="expressionDisplay" class="w-full text-right font-mono text-sm sm:text-base text-slate-500 dark:text-slate-400 overflow-x-auto whitespace-nowrap scrollbar-none">
+                        &nbsp;
+                    </div>
+                </div>
+
+                <!-- Pastki qator: asosiy raqam / natija -->
+                <div id="resultDisplay" class="w-full text-right font-mono text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 dark:text-white overflow-x-auto whitespace-nowrap pt-2">
+                    0
+                </div>
+            </div>
+
+            <!-- Xotira tugmalari (MC, MR, M+, M-) -->
+            <div class="grid grid-cols-4 gap-2 mb-3">
+                <button onclick="memoryClear()" class="calc-btn py-1.5 rounded-xl text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">MC</button>
+                <button onclick="memoryRecall()" class="calc-btn py-1.5 rounded-xl text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">MR</button>
+                <button onclick="memoryAdd()" class="calc-btn py-1.5 rounded-xl text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">M+</button>
+                <button onclick="memorySubtract()" class="calc-btn py-1.5 rounded-xl text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">M−</button>
+            </div>
+
+            <!-- TUGMALAR PANELI -->
+            <div class="flex flex-col gap-2.5 flex-1">
+                
+                <!-- ILMIY TUGMALAR (Faqat Ilmiy rejimda ochiladi) -->
+                <div id="scientificKeypad" class="hidden grid-cols-5 gap-2 mb-1">
+                    <button onclick="appendFunction('sin')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-indigo-500/15 dark:hover:bg-indigo-500/20 text-xs sm:text-sm font-mono font-medium text-indigo-600 dark:text-indigo-300">sin</button>
+                    <button onclick="appendFunction('cos')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-indigo-500/15 dark:hover:bg-indigo-500/20 text-xs sm:text-sm font-mono font-medium text-indigo-600 dark:text-indigo-300">cos</button>
+                    <button onclick="appendFunction('tan')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-indigo-500/15 dark:hover:bg-indigo-500/20 text-xs sm:text-sm font-mono font-medium text-indigo-600 dark:text-indigo-300">tan</button>
+                    <button onclick="appendFunction('log')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-indigo-500/15 dark:hover:bg-indigo-500/20 text-xs sm:text-sm font-mono font-medium text-indigo-600 dark:text-indigo-300">log</button>
+                    <button onclick="appendFunction('ln')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-indigo-500/15 dark:hover:bg-indigo-500/20 text-xs sm:text-sm font-mono font-medium text-indigo-600 dark:text-indigo-300">ln</button>
+
+                    <button onclick="appendSymbol('(')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">(</button>
+                    <button onclick="appendSymbol(')')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">)</button>
+                    <button onclick="appendSymbol('^')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">xʸ</button>
+                    <button onclick="appendFunction('sqrt')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">√</button>
+                    <button onclick="applyFactorial()" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">n!</button>
+
+                    <button onclick="appendConstant('π')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">π</button>
+                    <button onclick="appendConstant('e')" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">e</button>
+                    <button onclick="applySquare()" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">x²</button>
+                    <button onclick="applyInverse()" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">1/x</button>
+                    <button onclick="applyAbs()" class="calc-btn py-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-xs sm:text-sm font-mono font-medium">|x|</button>
+                </div>
+
+                <!-- ASOSIY STANDART TUGMALAR (4x5 Grid) -->
+                <div class="grid grid-cols-4 gap-2.5 flex-1">
+                    <!-- 1-qator -->
+                    <button data-key="Escape" onclick="clearAll()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 font-semibold text-base sm:text-lg">AC</button>
+                    <button data-key="Backspace" onclick="deleteLast()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-base sm:text-lg" title="O'chirish (Backspace)">
+                        <i class="fa-solid fa-delete-left"></i>
+                    </button>
+                    <button data-key="%" onclick="applyPercent()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-semibold text-base sm:text-lg">%</button>
+                    <button data-key="/" onclick="appendOperator('/')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 font-semibold text-xl">÷</button>
+
+                    <!-- 2-qator -->
+                    <button data-key="7" onclick="appendNumber('7')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">7</button>
+                    <button data-key="8" onclick="appendNumber('8')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">8</button>
+                    <button data-key="9" onclick="appendNumber('9')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">9</button>
+                    <button data-key="*" onclick="appendOperator('*')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 font-semibold text-xl">×</button>
+
+                    <!-- 3-qator -->
+                    <button data-key="4" onclick="appendNumber('4')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">4</button>
+                    <button data-key="5" onclick="appendNumber('5')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">5</button>
+                    <button data-key="6" onclick="appendNumber('6')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">6</button>
+                    <button data-key="-" onclick="appendOperator('-')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 font-semibold text-xl">−</button>
+
+                    <!-- 4-qator -->
+                    <button data-key="1" onclick="appendNumber('1')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">1</button>
+                    <button data-key="2" onclick="appendNumber('2')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">2</button>
+                    <button data-key="3" onclick="appendNumber('3')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">3</button>
+                    <button data-key="+" onclick="appendOperator('+')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-400 font-semibold text-xl">+</button>
+
+                    <!-- 5-qator -->
+                    <button onclick="toggleSign()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-base sm:text-lg shadow-sm">±</button>
+                    <button data-key="0" onclick="appendNumber('0')" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">0</button>
+                    <button data-key="." onclick="appendDecimal()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-white dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700/50 font-mono font-semibold text-lg sm:text-xl shadow-sm">.</button>
+                    <button data-key="Enter" onclick="calculateResult()" class="calc-btn py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xl shadow-lg shadow-indigo-500/30">=</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISOB-KITOBLAR TARIXI PANELI (Desktop uchun yon panel) -->
+        <aside class="hidden lg:flex flex-col w-80 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800/90 rounded-3xl shadow-2xl shadow-slate-900/10 dark:shadow-black/50 p-5">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i>
+                    <h2 class="font-semibold text-sm">Hisob-kitoblar tarixi</h2>
+                </div>
+                <button onclick="clearHistory()" class="text-xs text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 font-medium transition px-2 py-1 rounded-lg hover:bg-rose-500/10">
+                    Tozalash
+                </button>
+            </div>
+
+            <div id="historyListDesktop" class="flex-1 overflow-y-auto space-y-2.5 pr-1 max-h-[520px]">
+                <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500 py-12">
+                    <i class="fa-solid fa-receipt text-3xl mb-2 opacity-50"></i>
+                    <p class="text-xs">Hali hech qanday hisob-kitob bajarilmadi</p>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- MOBIL UCHUN TARIX MODALI -->
+    <div id="mobileHistoryModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i>
+                    <h2 class="font-semibold text-base">Hisob-kitoblar tarixi</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearHistory()" class="text-xs text-rose-500 font-medium px-2.5 py-1.5 rounded-lg bg-rose-500/10">Tozalash</button>
+                    <button onclick="toggleMobileHistory()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="historyListMobile" class="flex-1 overflow-y-auto space-y-2.5 min-h-[200px]"></div>
+        </div>
+    </div>
+
+    <!-- KLAVIATURA TUGMALARI HAQIDA YORDAM MODALI -->
+    <div id="shortcutsModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-lg flex items-center gap-2">
+                    <i class="fa-regular fa-keyboard text-indigo-500"></i>
+                    Klaviatura tugmalari
+                </h3>
+                <button onclick="toggleModal('shortcutsModal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-2.5 text-sm">
+                <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-500 dark:text-slate-400">Raqamlar kiritish</span>
+                    <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">0 — 9</kbd>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-500 dark:text-slate-400">Asosiy amallar</span>
+                    <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">+  -  *  /</kbd>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-500 dark:text-slate-400">Natijani hisoblash</span>
+                    <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">Enter  yoki  =</kbd>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-500 dark:text-slate-400">Oxirgi belgini o'chirish</span>
+                    <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">Backspace</kbd>
+                </div>
+                <div class="flex justify-between py-1.5">
+                    <span class="text-slate-500 dark:text-slate-400">To'liq tozalash (AC)</span>
+                    <kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">Esc  yoki  Delete</kbd>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAXFIY KOD BOSHQOTIRMASI MODALI -->
+    <div id="puzzleModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-amber-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl shadow-amber-500/10 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">Sirli Seyf Boshqotirmasi</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">4 xonali maxfiy kodni toping va kalkulyatorda tering</p>
+                    </div>
+                </div>
+                <button onclick="toggleModal('puzzleModal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">1-raqam (A):</div>
+                    <p class="text-slate-700 dark:text-slate-300">
+                        Eng kichik tub sonning kubidan (<span class="font-mono">x³</span>), eng kichik juft tub son va eng kichik toq tub son yig'indisini ayiring. Olingan sonni <span class="font-mono">2</span> ga bo'ling.
+                    </p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">2-raqam (B):</div>
+                    <p class="text-slate-700 dark:text-slate-300">
+                        Agar <span class="font-mono">log₂(64) − √25</span> ifodasi birinchi qadam bo'lsa, undan <span class="font-mono">sin(90°)</span> ni ayiring va <span class="font-mono">0!</span> (nol faktorial) ni qo'shing, so'ngra <span class="font-mono">1</span> ni ayiring.
+                    </p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">3-raqam (C):</div>
+                    <p class="text-slate-700 dark:text-slate-300">
+                        Barcha bir xonali natural sonlar ko'paytmasining oxirgi raqami nechaga teng?
+                    </p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+                    <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">4-raqam (D):</div>
+                    <p class="text-slate-700 dark:text-slate-300">
+                        Kvadrat tenglama <span class="font-mono">x² − 5x + 6 = 0</span> ning kichik ildizini toping.
+                    </p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2">
+                    <i class="fa-solid fa-lightbulb mt-0.5"></i>
+                    <span>Topilgan <b>ABCD</b> raqamlarini ketma-ket kalkulyator ekraniga terib, <b>=</b> tugmasini bosing!</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- YASHIRIN MASHINA POYGA O'YINI MODALI -->
+    <div id="secretGameModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-indigo-500/40 rounded-3xl p-4 sm:p-5 shadow-2xl shadow-indigo-500/20 flex flex-col items-center">
+            <!-- O'yin sarlavhasi va yopish -->
+            <div class="w-full flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base text-white flex items-center gap-1.5">
+                            Neon Turbo Poyga
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono">MAXFIY</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400">Sirli kod topildi! • Mashinalarni chetlab o'ting!</p>
+                    </div>
+                </div>
+                <button onclick="closeSecretGame()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 flex items-center justify-center text-slate-400 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Ochko va Rekord paneli -->
+            <div class="w-full grid grid-cols-3 gap-2 mb-3 text-center font-mono">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] text-slate-400">OCHKO</div>
+                    <div id="gameScore" class="text-sm sm:text-base font-bold text-indigo-400">0</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] text-slate-400">TEZLIK</div>
+                    <div id="gameSpeed" class="text-sm sm:text-base font-bold text-amber-400">120 km/h</div>
+                </div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl py-1.5 px-2">
+                    <div class="text-[10px] text-slate-400">REKORD</div>
+                    <div id="gameHighScore" class="text-sm sm:text-base font-bold text-emerald-400">0</div>
+                </div>
+            </div>
+
+            <!-- Poyga maydoni (Canvas) -->
+            <div id="raceCanvasWrapper" class="relative w-full h-[360px] sm:h-[400px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-inner">
+                <canvas id="raceCanvas" class="block w-full h-full"></canvas>
+
+                <!-- O'yin tugash / Boshlash ekrani -->
+                <div id="gameOverlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                    <div id="gameOverlayIcon" class="w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 text-2xl mb-3">
+                        <i class="fa-solid fa-car-side"></i>
+                    </div>
+                    <h4 id="gameOverlayTitle" class="text-lg font-bold text-white mb-1">Poygaga tayyormisiz?</h4>
+                    <p id="gameOverlayDesc" class="text-xs text-slate-400 mb-4 max-w-[240px]">
+                        7-Nitro • 8-Gaz • 9-Signal • 4-Chap • 6-O'ng • 2-Tormoz • 1-Qalqon • 3-Magnet
+                    </p>
+                    <button onclick="startRaceGame()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/30 transition active:scale-95">
+                        <i class="fa-solid fa-play mr-1.5"></i> Poygani boshlash
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3x3 RAQAMLI POYGA PULTI (7,8,9 / 4,5,6 / 1,2,3) -->
+            <div class="w-full grid grid-cols-3 gap-2 mt-3">
+                <!-- 1-qator: 7 (Nitro), 8 (Gaz), 9 (Signal) -->
+                <button id="nitroBtn" onpointerdown="activateNitro()" class="py-2.5 px-2 rounded-2xl bg-gradient-to-r from-amber-500/20 to-orange-600/20 hover:from-amber-500/30 hover:to-orange-600/30 border border-amber-500/40 text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-amber-500/30 font-mono text-[10px]">7</span>
+                        <i class="fa-solid fa-fire-flame-curved text-amber-400"></i>
+                    </div>
+                    <span>NITRO (<span id="nitroPercent">100</span>%)</span>
+                </button>
+
+                <button onpointerdown="setPedal('gas', true)" onpointerup="setPedal('gas', false)" onpointerleave="setPedal('gas', false)" onpointercancel="setPedal('gas', false)" class="py-2.5 px-2 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 active:bg-emerald-600 border border-emerald-500/40 text-emerald-300 active:text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-emerald-500/30 font-mono text-[10px]">8</span>
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <span>GAZ</span>
+                </button>
+
+                <button onpointerdown="honkHorn()" class="py-2.5 px-2 rounded-2xl bg-yellow-500/15 hover:bg-yellow-500/25 active:bg-yellow-500 active:text-slate-950 border border-yellow-500/30 text-yellow-300 font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-yellow-500/30 font-mono text-[10px]">9</span>
+                        <i class="fa-solid fa-bullhorn"></i>
+                    </div>
+                    <span>SIGNAL</span>
+                </button>
+
+                <!-- 2-qator: 4 (Chap), 5 (Turbo/Boost markaz), 6 (O'ng) -->
+                <button onpointerdown="movePlayerLane(-1)" class="py-2.5 px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-indigo-600 border border-slate-700 text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-indigo-500/30 text-indigo-300 font-mono text-[10px]">4</span>
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </div>
+                    <span>CHAP</span>
+                </button>
+
+                <div class="py-2.5 px-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 text-slate-400 font-mono text-[10px] flex flex-col items-center justify-center gap-0.5 select-none">
+                    <i class="fa-solid fa-steering-wheel text-indigo-400 text-sm"></i>
+                    <span>PULT 1–9</span>
+                </div>
+
+                <button onpointerdown="movePlayerLane(1)" class="py-2.5 px-2 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-indigo-600 border border-slate-700 text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-indigo-500/30 text-indigo-300 font-mono text-[10px]">6</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                    <span>O'NG</span>
+                </button>
+
+                <!-- 3-qator: 1 (Qalqon), 2 (Tormoz), 3 (Magnet) -->
+                <button id="shieldBtn" onpointerdown="activateShield()" class="py-2.5 px-2 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 active:bg-cyan-600 border border-cyan-500/35 text-cyan-300 active:text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-cyan-500/30 font-mono text-[10px]">1</span>
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <span>QALQOND (<span id="shieldTimerText">0s</span>)</span>
+                </button>
+
+                <button onpointerdown="setPedal('brake', true)" onpointerup="setPedal('brake', false)" onpointerleave="setPedal('brake', false)" onpointercancel="setPedal('brake', false)" class="py-2.5 px-2 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 active:bg-rose-600 border border-rose-500/40 text-rose-300 active:text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-rose-500/30 font-mono text-[10px]">2</span>
+                        <i class="fa-solid fa-hand"></i>
+                    </div>
+                    <span>TORMOZ</span>
+                </button>
+
+                <button id="magnetBtn" onpointerdown="activateMagnet()" class="py-2.5 px-2 rounded-2xl bg-purple-500/15 hover:bg-purple-500/25 active:bg-purple-600 border border-purple-500/35 text-purple-300 active:text-white font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition select-none active:scale-95">
+                    <div class="flex items-center gap-1">
+                        <span class="px-1.5 py-0.2 rounded bg-purple-500/30 font-mono text-[10px]">3</span>
+                        <i class="fa-solid fa-magnet"></i>
+                    </div>
+                    <span>MAGNET (<span id="magnetTimerText">0s</span>)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- XABARNOMA (Toast notification) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMessage">Nusxalandi!</span>
+    </div>
+
+    <!-- JAVASCRIPT MANTIQI -->
+    <script>
+        // Kalkulyator holati (State)
+        let currentExpression = '';
+        let currentResult = '0';
+        let isResultDisplayed = false;
+        let angleUnit = 'DEG'; // 'DEG' yoki 'RAD'
+        let memoryValue = 0;
+        let history = [];
+
+        // DOM elementlariga murojaat
+        const expressionDisplay = document.getElementById('expressionDisplay');
+        const resultDisplay = document.getElementById('resultDisplay');
+        const memoryIndicator = document.getElementById('memoryIndicator');
+
+        // Sahifa yuklanganda mahalliy xotiradan (localStorage) tarix va mavzuni yuklash
+        window.addEventListener('DOMContentLoaded', () => {
+            window.focus();
+            document.body.setAttribute('tabindex', '-1');
+            document.body.focus({ preventScroll: true });
+
+            const savedHistory = localStorage.getItem('calc_history_uz');
+            if (savedHistory) {
+                try {
+                    history = JSON.parse(savedHistory);
+                    renderHistory();
+                } catch (e) {
+                    history = [];
+                }
+            }
+
+            const savedTheme = localStorage.getItem('calc_theme_uz');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+                updateThemeIcon(false);
+            } else {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon(true);
+            }
+        });
+
+        // Sahifa istalgan joyiga bosilganda tugmalardagi fokusni olib tashlash
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('button')) {
+                e.target.closest('button').blur();
+            }
+            window.focus();
+        });
+
+        // Ekrandagi tugmani klaviatura bosilganda vizuallashtirish
+        window.highlightButton = function(keyIdentifier) {
+            const btn = document.querySelector(`.calc-btn[data-key="${CSS.escape(keyIdentifier)}"]`);
+            if (btn) {
+                btn.classList.add('key-active');
+                setTimeout(() => btn.classList.remove('key-active'), 140);
+            }
+        };
+
+        // Ekranni yangilash funksiyasi
+        window.updateDisplay = function() {
+            const formattedExpr = currentExpression
+                .replace(/\*/g, ' × ')
+                .replace(/\//g, ' ÷ ')
+                .replace(/-/g, ' − ')
+                .replace(/\+/g, ' + ');
+
+            expressionDisplay.innerHTML = formattedExpr || '&nbsp;';
+            resultDisplay.textContent = currentResult;
+
+            // Uzun raqamlar uchun shrift o'lchamini moslashtirish
+            const len = currentResult.length;
+            resultDisplay.classList.remove('text-3xl', 'sm:text-4xl', 'md:text-5xl', 'text-2xl', 'sm:text-3xl', 'text-xl');
+            if (len > 15) {
+                resultDisplay.classList.add('text-xl', 'sm:text-2xl');
+            } else if (len > 10) {
+                resultDisplay.classList.add('text-2xl', 'sm:text-3xl');
+            } else {
+                resultDisplay.classList.add('text-3xl', 'sm:text-4xl', 'md:text-5xl');
+            }
+
+            expressionDisplay.scrollLeft = expressionDisplay.scrollWidth;
+            resultDisplay.scrollLeft = resultDisplay.scrollWidth;
+        };
+
+        // Raqam kiritish
+        window.appendNumber = function(num) {
+            if (isResultDisplayed) {
+                currentExpression = num;
+                currentResult = num;
+                isResultDisplayed = false;
+            } else {
+                const parts = currentExpression.split(/[\+\-\*\/\^\(\)]/);
+                const lastPart = parts[parts.length - 1];
+                if (lastPart === '0' && num === '0') return;
+                if (lastPart === '0' && num !== '0') {
+                    currentExpression = currentExpression.slice(0, -1) + num;
+                } else {
+                    currentExpression += num;
+                }
+                currentResult = currentExpression;
+            }
+            updateDisplay();
+        };
+
+        // O'nlik nuqta kiritish
+        window.appendDecimal = function() {
+            if (isResultDisplayed) {
+                currentExpression = '0.';
+                currentResult = '0.';
+                isResultDisplayed = false;
+                updateDisplay();
+                return;
+            }
+
+            const parts = currentExpression.split(/[\+\-\*\/\^\(\)]/);
+            const lastPart = parts[parts.length - 1];
+            if (lastPart.includes('.')) return;
+
+            if (lastPart === '') {
+                currentExpression += '0.';
+            } else {
+                currentExpression += '.';
+            }
+            currentResult = currentExpression;
+            updateDisplay();
+        };
+
+        // Arifmetik amal kiritish (+, -, *, /)
+        window.appendOperator = function(op) {
+            if (currentResult === 'Xatolik' || currentResult === 'Cheksizlik') {
+                currentExpression = '0';
+            }
+
+            if (isResultDisplayed) {
+                currentExpression = String(currentResult) + op;
+                isResultDisplayed = false;
+            } else if (currentExpression === '') {
+                if (op === '-') {
+                    currentExpression = '-';
+                } else {
+                    currentExpression = '0' + op;
+                }
+            } else {
+                const lastChar = currentExpression.slice(-1);
+                if (['+', '-', '*', '/', '^'].includes(lastChar)) {
+                    currentExpression = currentExpression.slice(0, -1) + op;
+                } else {
+                    currentExpression += op;
+                }
+            }
+            updateDisplay();
+        };
+
+        // Ilmiy funksiyalar (sin, cos, tan, log, ln, sqrt)
+        window.appendFunction = function(funcName) {
+            if (isResultDisplayed || currentResult === 'Xatolik') {
+                currentExpression = `${funcName}(`;
+                isResultDisplayed = false;
+            } else {
+                const lastChar = currentExpression.slice(-1);
+                if (/[0-9\)πe]/.test(lastChar)) {
+                    currentExpression += `*${funcName}(`;
+                } else {
+                    currentExpression += `${funcName}(`;
+                }
+            }
+            currentResult = currentExpression;
+            updateDisplay();
+        };
+
+        // Belgilar va qavslar
+        window.appendSymbol = function(sym) {
+            if (isResultDisplayed) {
+                if (sym === '^') {
+                    currentExpression = String(currentResult) + '^';
+                } else {
+                    currentExpression = sym;
+                }
+                isResultDisplayed = false;
+            } else {
+                const lastChar = currentExpression.slice(-1);
+                if (sym === '(' && /[0-9\)πe]/.test(lastChar)) {
+                    currentExpression += '*(';
+                } else {
+                    currentExpression += sym;
+                }
+            }
+            currentResult = currentExpression;
+            updateDisplay();
+        };
+
+        // Matematik doimiylar (π, e)
+        window.appendConstant = function(constant) {
+            if (isResultDisplayed) {
+                currentExpression = constant;
+                isResultDisplayed = false;
+            } else {
+                const lastChar = currentExpression.slice(-1);
+                if (/[0-9\)πe]/.test(lastChar)) {
+                    currentExpression += `*${constant}`;
+                } else {
+                    currentExpression += constant;
+                }
+            }
+            currentResult = currentExpression;
+            updateDisplay();
+        };
+
+        // Ishorani o'zgartirish (±)
+        window.toggleSign = function() {
+            if (isResultDisplayed && !isNaN(parseFloat(currentResult))) {
+                const val = -parseFloat(currentResult);
+                currentResult = String(val);
+                currentExpression = String(val);
+                updateDisplay();
+                return;
+            }
+            if (currentExpression === '' || currentExpression === '0') return;
+            if (currentExpression.startsWith('-')) {
+                currentExpression = currentExpression.slice(1);
+            } else {
+                currentExpression = '-' + currentExpression;
+            }
+            currentResult = currentExpression;
+            updateDisplay();
+        };
+
+        // Foiz hisoblash (%)
+        window.applyPercent = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (isNaN(val)) return;
+                const percentVal = Number((val / 100).toPrecision(12));
+                currentExpression = String(percentVal);
+                currentResult = String(percentVal);
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                showError();
+            }
+        };
+
+        // Kvadratga oshirish (x²)
+        window.applySquare = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (isNaN(val)) return;
+                const res = Number(Math.pow(val, 2).toPrecision(12));
+                addToHistory(`(${currentExpression || currentResult})²`, res);
+                currentExpression = String(res);
+                currentResult = String(res);
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                showError();
+            }
+        };
+
+        // Teskari qiymat (1/x)
+        window.applyInverse = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (val === 0) {
+                    currentResult = 'Cheksizlik';
+                    isResultDisplayed = true;
+                    updateDisplay();
+                    return;
+                }
+                const res = Number((1 / val).toPrecision(12));
+                addToHistory(`1/(${currentExpression || currentResult})`, res);
+                currentExpression = String(res);
+                currentResult = String(res);
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                showError();
+            }
+        };
+
+        // Modul (|x|)
+        window.applyAbs = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (isNaN(val)) return;
+                const res = Math.abs(val);
+                currentExpression = String(res);
+                currentResult = String(res);
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                showError();
+            }
+        };
+
+        // Faktorial (n!)
+        window.applyFactorial = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (!Number.isInteger(val) || val < 0 || val > 170) {
+                    showError();
+                    return;
+                }
+                let fact = 1;
+                for (let i = 2; i <= val; i++) fact *= i;
+                addToHistory(`${val}!`, fact);
+                currentExpression = String(fact);
+                currentResult = String(fact);
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                showError();
+            }
+        };
+
+        // Oxirgi belgini o'chirish (Backspace)
+        window.deleteLast = function() {
+            if (isResultDisplayed) {
+                isResultDisplayed = false;
+                return;
+            }
+            const funcs = ['sin(', 'cos(', 'tan(', 'log(', 'ln(', 'sqrt('];
+            for (const fn of funcs) {
+                if (currentExpression.endsWith(fn)) {
+                    currentExpression = currentExpression.slice(0, -fn.length);
+                    currentResult = currentExpression || '0';
+                    updateDisplay();
+                    return;
+                }
+            }
+            currentExpression = currentExpression.slice(0, -1);
+            currentResult = currentExpression || '0';
+            updateDisplay();
+        };
+
+        // To'liq tozalash (AC)
+        window.clearAll = function() {
+            currentExpression = '';
+            currentResult = '0';
+            isResultDisplayed = false;
+            updateDisplay();
+        };
+
+        // Matematik ifodani xavfsiz hisoblash dvigateli
+        function evaluateMath(expr) {
+            if (!expr || expr.trim() === '') return 0;
+
+            let sanitized = expr;
+            const openParens = (sanitized.match(/\(/g) || []).length;
+            const closeParens = (sanitized.match(/\)/g) || []).length;
+            if (openParens > closeParens) {
+                sanitized += ')'.repeat(openParens - closeParens);
+            }
+
+            sanitized = sanitized
+                .replace(/π/g, 'Math.PI')
+                .replace(/\be\b/g, 'Math.E')
+                .replace(/\^/g, '**')
+                .replace(/sqrt\(/g, 'Math.sqrt(')
+                .replace(/log\(/g, 'Math.log10(')
+                .replace(/ln\(/g, 'Math.log(');
+
+            const toRad = (deg) => deg * (Math.PI / 180);
+            window._calcSin = (x) => angleUnit === 'DEG' ? Math.sin(toRad(x)) : Math.sin(x);
+            window._calcCos = (x) => angleUnit === 'DEG' ? Math.cos(toRad(x)) : Math.cos(x);
+            window._calcTan = (x) => {
+                if (angleUnit === 'DEG' && Math.abs(x % 180) === 90) throw new Error('Undefined');
+                return angleUnit === 'DEG' ? Math.tan(toRad(x)) : Math.tan(x);
+            };
+
+            sanitized = sanitized
+                .replace(/sin\(/g, '_calcSin(')
+                .replace(/cos\(/g, '_calcCos(')
+                .replace(/tan\(/g, '_calcTan(');
+
+            const fn = new Function(`"use strict"; return (${sanitized});`);
+            const rawResult = fn();
+
+            if (typeof rawResult !== 'number' || isNaN(rawResult)) {
+                throw new Error('Invalid math expression');
+            }
+            if (!isFinite(rawResult)) {
+                return Infinity;
+            }
+
+            return Number(rawResult.toPrecision(12));
+        }
+
+        // Tenglik tugmasi (=) bosilganda
+        window.calculateResult = function() {
+            if (!currentExpression) return;
+
+            // MAXFIY PAROLNI TEKSHIRISH (2102)
+            const cleanCode = currentExpression.trim();
+            if (cleanCode === '2102') {
+                currentExpression = '';
+                currentResult = '0';
+                isResultDisplayed = false;
+                updateDisplay();
+                openSecretGame();
+                return;
+            }
+
+            try {
+                const originalExpr = currentExpression;
+                const evaluated = evaluateMath(originalExpr);
+
+                if (evaluated === Infinity || evaluated === -Infinity) {
+                    currentResult = 'Cheksizlik';
+                    isResultDisplayed = true;
+                    updateDisplay();
+                    return;
+                }
+
+                currentResult = String(evaluated);
+                addToHistory(originalExpr, currentResult);
+                currentExpression = currentResult;
+                isResultDisplayed = true;
+                updateDisplay();
+            } catch (e) {
+                showError();
+            }
+        };
+
+        function showError() {
+            currentResult = 'Xatolik';
+            isResultDisplayed = true;
+            updateDisplay();
+        }
+
+        // Xotira funksiyalari (MC, MR, M+, M-)
+        window.memoryClear = function() {
+            memoryValue = 0;
+            memoryIndicator.classList.add('opacity-0');
+            showToast('Xotira tozalandi');
+        };
+
+        window.memoryRecall = function() {
+            if (isResultDisplayed) {
+                currentExpression = String(memoryValue);
+                isResultDisplayed = false;
+            } else {
+                currentExpression += String(memoryValue);
+            }
+            currentResult = currentExpression;
+            updateDisplay();
+        };
+
+        window.memoryAdd = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (!isNaN(val) && isFinite(val)) {
+                    memoryValue += val;
+                    memoryIndicator.classList.remove('opacity-0');
+                    showToast(`Xotiraga qo'shildi: ${memoryValue}`);
+                }
+            } catch (e) {}
+        };
+
+        window.memorySubtract = function() {
+            try {
+                const val = evaluateMath(currentExpression || currentResult);
+                if (!isNaN(val) && isFinite(val)) {
+                    memoryValue -= val;
+                    memoryIndicator.classList.remove('opacity-0');
+                    showToast(`Xotiradan ayirildi: ${memoryValue}`);
+                }
+            } catch (e) {}
+        };
+
+        // Rejimni almashtirish (Oddiy <-> Ilmiy)
+        window.setMode = function(mode) {
+            const sciKeypad = document.getElementById('scientificKeypad');
+            const btnBasic = document.getElementById('btnBasicMode');
+            const btnSci = document.getElementById('btnSciMode');
+            const angleBtn = document.getElementById('angleUnitBtn');
+
+            if (mode === 'scientific') {
+                sciKeypad.classList.remove('hidden');
+                sciKeypad.classList.add('grid');
+                angleBtn.classList.remove('hidden');
+
+                btnSci.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm');
+                btnSci.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+                btnBasic.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm');
+                btnBasic.classList.add('text-slate-600', 'dark:text-slate-400');
+            } else {
+                sciKeypad.classList.add('hidden');
+                sciKeypad.classList.remove('grid');
+                angleBtn.classList.add('hidden');
+
+                btnBasic.classList.add('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm');
+                btnBasic.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+                btnSci.classList.remove('bg-white', 'dark:bg-slate-700', 'text-indigo-600', 'dark:text-indigo-300', 'shadow-sm');
+                btnSci.classList.add('text-slate-600', 'dark:text-slate-400');
+            }
+        };
+
+        // Burchak birligini almashtirish (DEG <-> RAD)
+        window.toggleAngleUnit = function() {
+            angleUnit = angleUnit === 'DEG' ? 'RAD' : 'DEG';
+            document.getElementById('angleUnitBtn').textContent = angleUnit;
+            showToast(`Burchak birligi: ${angleUnit}`);
+        };
+
+        // Tarixga qo'shish
+        function addToHistory(expr, res) {
+            if (expr === res) return;
+            const formattedExpr = expr
+                .replace(/\*/g, ' × ')
+                .replace(/\//g, ' ÷ ')
+                .replace(/-/g, ' − ')
+                .replace(/\+/g, ' + ');
+
+            history.unshift({
+                expression: formattedExpr,
+                rawExpression: expr,
+                result: res,
+                time: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            if (history.length > 30) history.pop();
+            localStorage.setItem('calc_history_uz', JSON.stringify(history));
+            renderHistory();
+        }
+
+        // Tarixni ekranda ko'rsatish
+        function renderHistory() {
+            const desktopContainer = document.getElementById('historyListDesktop');
+            const mobileContainer = document.getElementById('historyListMobile');
+            const badge = document.getElementById('mobileHistoryBadge');
+
+            if (history.length === 0) {
+                const emptyHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500 py-12">
+                        <i class="fa-solid fa-receipt text-3xl mb-2 opacity-50"></i>
+                        <p class="text-xs">Hali hech qanday hisob-kitob bajarilmadi</p>
+                    </div>
+                `;
+                desktopContainer.innerHTML = emptyHTML;
+                mobileContainer.innerHTML = emptyHTML;
+                badge.classList.add('hidden');
+                return;
+            }
+
+            badge.classList.remove('hidden');
+
+            const itemsHTML = history.map((item, idx) => `
+                <div onclick="useHistoryItem(${idx})" class="group p-3 rounded-2xl bg-slate-100/70 dark:bg-slate-800/60 hover:bg-indigo-500/10 dark:hover:bg-indigo-500/15 border border-transparent hover:border-indigo-500/30 cursor-pointer transition">
+                    <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                        <span class="font-mono truncate max-w-[80%]">${item.expression} =</span>
+                        <span>${item.time}</span>
+                    </div>
+                    <div class="font-mono font-bold text-base text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 text-right truncate">
+                        ${item.result}
+                    </div>
+                </div>
+            `).join('');
+
+            desktopContainer.innerHTML = itemsHTML;
+            mobileContainer.innerHTML = itemsHTML;
+        }
+
+        // Tarixdagi elementni bosganda ekranga qaytarish
+        window.useHistoryItem = function(index) {
+            const item = history[index];
+            if (!item) return;
+            currentExpression = String(item.result);
+            currentResult = String(item.result);
+            isResultDisplayed = false;
+            updateDisplay();
+
+            const mobileModal = document.getElementById('mobileHistoryModal');
+            if (!mobileModal.classList.contains('hidden')) {
+                toggleMobileHistory();
+            }
+        };
+
+        // Tarixni tozalash
+        window.clearHistory = function() {
+            history = [];
+            localStorage.removeItem('calc_history_uz');
+            renderHistory();
+            showToast('Tarix tozalandi');
+        };
+
+        // Natijani buferga nusxalash (Clipboard)
+        window.copyResult = function() {
+            const tempInput = document.createElement('input');
+            tempInput.value = currentResult;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Nusxalandi: ${currentResult}`);
+        };
+
+        // Kun / Tun mavzusini almashtirish
+        window.toggleTheme = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('calc_theme_uz', isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+        };
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('themeIcon');
+            if (isDark) {
+                icon.className = 'fa-solid fa-sun text-amber-400';
+            } else {
+                icon.className = 'fa-solid fa-moon text-indigo-600';
+            }
+        }
+
+        // Modallarni ochish / yopish
+        window.toggleMobileHistory = function() {
+            const modal = document.getElementById('mobileHistoryModal');
+            modal.classList.toggle('hidden');
+        };
+
+        window.toggleModal = function(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.toggle('hidden');
+        };
+
+        // Bildirishnoma ko'rsatish (Toast)
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // KLAVIATURA BILAN ISHLASH HODISALARI
+        window.addEventListener('keydown', (e) => {
+            const secretGameModal = document.getElementById('secretGameModal');
+            if (!secretGameModal.classList.contains('hidden')) {
+                if (e.key === 'Escape' || e.code === 'Escape') {
+                    e.preventDefault();
+                    closeSecretGame();
+                } else if (e.key === '4' || e.code === 'Digit4' || e.code === 'Numpad4' || e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.code === 'KeyA') {
+                    e.preventDefault();
+                    movePlayerLane(-1);
+                } else if (e.key === '6' || e.code === 'Digit6' || e.code === 'Numpad6' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.code === 'KeyD') {
+                    e.preventDefault();
+                    movePlayerLane(1);
+                } else if (e.key === '8' || e.code === 'Digit8' || e.code === 'Numpad8' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.code === 'KeyW') {
+                    e.preventDefault();
+                    setPedal('gas', true);
+                } else if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.code === 'KeyS') {
+                    e.preventDefault();
+                    setPedal('brake', true);
+                } else if (e.key === '7' || e.code === 'Digit7' || e.code === 'Numpad7' || e.key === 'n' || e.key === 'N' || e.code === 'KeyN' || e.key === 'Shift') {
+                    e.preventDefault();
+                    activateNitro();
+                } else if (e.key === '9' || e.code === 'Digit9' || e.code === 'Numpad9' || e.key === 'h' || e.key === 'H' || e.code === 'KeyH') {
+                    e.preventDefault();
+                    honkHorn();
+                } else if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
+                    e.preventDefault();
+                    activateShield();
+                } else if (e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3') {
+                    e.preventDefault();
+                    activateMagnet();
+                } else if (e.key === 'Enter' || e.code === 'Space') {
+                    if (!raceGameRunning) {
+                        e.preventDefault();
+                        startRaceGame();
+                    } else {
+                        e.preventDefault();
+                        activateNitro();
+                    }
+                }
+                return;
+            }
+
+            const shortcutsModal = document.getElementById('shortcutsModal');
+            if (!shortcutsModal.classList.contains('hidden')) {
+                if (e.key === 'Escape' || e.code === 'Escape') {
+                    e.preventDefault();
+                    toggleModal('shortcutsModal');
+                }
+                return;
+            }
+
+            const puzzleModal = document.getElementById('puzzleModal');
+            if (!puzzleModal.classList.contains('hidden')) {
+                if (e.key === 'Escape' || e.code === 'Escape') {
+                    e.preventDefault();
+                    toggleModal('puzzleModal');
+                }
+                return;
+            }
+
+            // Asosiy raqamlar (0-9) va Numpad raqamlari
+            if ((e.key >= '0' && e.key <= '9') || /^Digit[0-9]$/.test(e.code) || /^Numpad[0-9]$/.test(e.code)) {
+                e.preventDefault();
+                const digit = (e.key >= '0' && e.key <= '9') ? e.key : e.code.slice(-1);
+                appendNumber(digit);
+                highlightButton(digit);
+                return;
+            }
+
+            // O'nlik nuqta yoki vergul
+            if (e.key === '.' || e.key === ',' || e.code === 'NumpadDecimal' || e.code === 'Period' || e.code === 'Comma') {
+                e.preventDefault();
+                appendDecimal();
+                highlightButton('.');
+                return;
+            }
+
+            // Qo'shish (+)
+            if (e.key === '+' || e.code === 'NumpadAdd') {
+                e.preventDefault();
+                appendOperator('+');
+                highlightButton('+');
+                return;
+            }
+
+            // Ayirish (-)
+            if (e.key === '-' || e.key === '−' || e.code === 'NumpadSubtract' || e.code === 'Minus') {
+                e.preventDefault();
+                appendOperator('-');
+                highlightButton('-');
+                return;
+            }
+
+            // Ko'paytirish (*)
+            if (e.key === '*' || e.key === '×' || e.code === 'NumpadMultiply') {
+                e.preventDefault();
+                appendOperator('*');
+                highlightButton('*');
+                return;
+            }
+
+            // Bo'lish (/)
+            if (e.key === '/' || e.key === '÷' || e.code === 'NumpadDivide') {
+                e.preventDefault();
+                appendOperator('/');
+                highlightButton('/');
+                return;
+            }
+
+            // Daraja (^)
+            if (e.key === '^') {
+                e.preventDefault();
+                appendSymbol('^');
+                return;
+            }
+
+            // Qavslar
+            if (e.key === '(' || e.key === ')') {
+                e.preventDefault();
+                appendSymbol(e.key);
+                return;
+            }
+
+            // Foiz (%)
+            if (e.key === '%') {
+                e.preventDefault();
+                applyPercent();
+                highlightButton('%');
+                return;
+            }
+
+            // Natijani hisoblash (Enter, NumpadEnter, =)
+            if (e.key === 'Enter' || e.key === '=' || e.code === 'NumpadEnter' || e.code === 'Enter') {
+                e.preventDefault();
+                calculateResult();
+                highlightButton('Enter');
+                return;
+            }
+
+            // Oxirgi belgini o'chirish (Backspace)
+            if (e.key === 'Backspace' || e.code === 'Backspace') {
+                e.preventDefault();
+                deleteLast();
+                highlightButton('Backspace');
+                return;
+            }
+
+            // Ekranni to'liq tozalash (Escape, Delete)
+            if (e.key === 'Escape' || e.key === 'Delete' || e.code === 'Escape' || e.code === 'Delete') {
+                e.preventDefault();
+                clearAll();
+                highlightButton('Escape');
+                return;
+            }
+        }, true);
+
+        // Gaz va tormoz tugmalari qo'yib yuborilganda
+        window.addEventListener('keyup', (e) => {
+            const secretGameModal = document.getElementById('secretGameModal');
+            if (!secretGameModal.classList.contains('hidden')) {
+                if (e.key === '8' || e.code === 'Digit8' || e.code === 'Numpad8' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.code === 'KeyW') {
+                    setPedal('gas', false);
+                } else if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2' || e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.code === 'KeyS') {
+                    setPedal('brake', false);
+                }
+            }
+        }, true);
+
+        // ==========================================
+        // YASHIRIN MASHINA POYGA O'YINI MANTIQI
+        // ==========================================
+        let raceGameRunning = false;
+        let raceAnimId = null;
+        let raceScore = 0;
+        let raceHighScore = parseInt(localStorage.getItem('calc_race_highscore') || '0', 10);
+        let playerLane = 1; // 0: chap, 1: o'rta, 2: o'ng
+        let playerVisualX = 0;
+        let enemyCars = [];
+        let bonusCoins = [];
+        let roadOffset = 0;
+        let baseSpeed = 4.5;
+        let spawnTimer = 0;
+        let coinSpawnTimer = 0;
+
+        // Yangi boshqaruv holatlari (1-Qalqon, 2-Tormoz, 3-Magnet, 4-Chap, 6-Ong, 7-Nitro, 8-Gaz, 9-Signal)
+        let isGasPressed = false;
+        let isBrakePressed = false;
+        let nitroCharge = 100;
+        let isNitroActive = false;
+        let shieldTimeLeft = 0; // soniyalarda
+        let magnetTimeLeft = 0; // soniyalarda
+        let lastFrameTime = 0;
+        let hornWaveRadius = 0;
+        let audioCtx = null;
+
+        const enemyPalette = [
+            { body: '#ef4444', roof: '#fca5a5' }, // Qizil
+            { body: '#f59e0b', roof: '#fde68a' }, // Sariq
+            { body: '#10b981', roof: '#6ee7b7' }, // Yashil
+            { body: '#ec4899', roof: '#f9a8d4' }  // Pushti
+        ];
+
+        window.openSecretGame = function() {
+            const modal = document.getElementById('secretGameModal');
+            modal.classList.remove('hidden');
+            document.getElementById('gameHighScore').textContent = raceHighScore;
+            document.getElementById('gameOverlayTitle').textContent = 'Poygaga tayyormisiz?';
+            document.getElementById('gameOverlayDesc').textContent = 'Klaviatura strelkalari (← → ↑ ↓ / W A S D) yoki pastdagi pult tugmalari orqali boshqaring.';
+            document.getElementById('gameOverlay').classList.remove('hidden');
+            resizeRaceCanvas();
+            drawInitialRoad();
+            showToast('🏎️ Yashirin poyga rejimi ochildi!');
+        };
+
+        window.closeSecretGame = function() {
+            raceGameRunning = false;
+            isGasPressed = false;
+            isBrakePressed = false;
+            isNitroActive = false;
+            shieldTimeLeft = 0;
+            magnetTimeLeft = 0;
+            if (raceAnimId) cancelAnimationFrame(raceAnimId);
+            document.getElementById('secretGameModal').classList.add('hidden');
+        };
+
+        // 1-tugma: Qalqon (bitta to'qnashuvdan himoya qiladi)
+        window.activateShield = function() {
+            if (!raceGameRunning) return;
+            if (shieldTimeLeft > 0) {
+                showToast('🛡️ Qalqon allaqachon faol!');
+                return;
+            }
+            shieldTimeLeft = 6;
+            document.getElementById('shieldTimerText').textContent = `${Math.ceil(shieldTimeLeft)}s`;
+            showToast('🛡️ Qalqon yoqildi (6s)!');
+        };
+
+        // 3-tugma: Magnet (yaqin atrofdagi bonus tangalarni mashinaga tortadi va qo'shimcha ochko beradi)
+        window.activateMagnet = function() {
+            if (!raceGameRunning) return;
+            if (magnetTimeLeft > 0) {
+                showToast('🧲 Magnet allaqachon faol!');
+                return;
+            }
+            magnetTimeLeft = 7;
+            document.getElementById('magnetTimerText').textContent = `${Math.ceil(magnetTimeLeft)}s`;
+            showToast('🧲 Magnet yoqildi (7s)!');
+        };
+
+        // Gaz va tormoz pedallari
+        window.setPedal = function(type, active) {
+            if (type === 'gas') isGasPressed = active;
+            if (type === 'brake') isBrakePressed = active;
+        };
+
+        // Nitro tezlatgichni ishga tushirish
+        window.activateNitro = function() {
+            if (!raceGameRunning || isNitroActive || nitroCharge < 25) return;
+            isNitroActive = true;
+            showToast('🔥 NITRO YOQILDI!');
+        };
+
+        // Signal (Beep) ovozi va effekti
+        window.honkHorn = function() {
+            if (!raceGameRunning) return;
+            hornWaveRadius = 15;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(420, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(340, audioCtx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.22);
+            } catch (err) {}
+
+            // Oldindagi raqib mashinani qo'rqitib qo'shni bo'sh yo'lakka surish
+            enemyCars.forEach(enemy => {
+                if (enemy.lane === playerLane && enemy.y > 0 && enemy.y < 260) {
+                    const possibleLanes = [0, 1, 2].filter(l => l !== playerLane);
+                    enemy.lane = possibleLanes[Math.floor(Math.random() * possibleLanes.length)];
+                }
+            });
+        };
+
+        function resizeRaceCanvas() {
+            const wrapper = document.getElementById('raceCanvasWrapper');
+            const canvas = document.getElementById('raceCanvas');
+            if (!wrapper || !canvas) return;
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+            const laneWidth = canvas.width / 3;
+            playerVisualX = playerLane * laneWidth + laneWidth / 2;
+        }
+
+        window.addEventListener('resize', () => {
+            const modal = document.getElementById('secretGameModal');
+            if (modal && !modal.classList.contains('hidden')) {
+                resizeRaceCanvas();
+                if (!raceGameRunning) drawInitialRoad();
+            }
+        });
+
+        window.movePlayerLane = function(dir) {
+            if (!raceGameRunning) return;
+            playerLane = Math.max(0, Math.min(2, playerLane + dir));
+        };
+
+        // Canvasda surish (swipe) boshqaruvi
+        let touchStartX = 0;
+        const raceCanvasEl = document.getElementById('raceCanvas');
+        raceCanvasEl.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        raceCanvasEl.addEventListener('touchend', (e) => {
+            const diffX = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(diffX) > 25) {
+                movePlayerLane(diffX > 0 ? 1 : -1);
+            }
+        }, { passive: true });
+
+        window.startRaceGame = function() {
+            resizeRaceCanvas();
+            raceScore = 0;
+            playerLane = 1;
+            const canvas = document.getElementById('raceCanvas');
+            playerVisualX = (canvas.width / 3) * 1.5;
+            enemyCars = [];
+            bonusCoins = [];
+            baseSpeed = 4.5;
+            spawnTimer = 0;
+            coinSpawnTimer = 0;
+            isGasPressed = false;
+            isBrakePressed = false;
+            nitroCharge = 100;
+            isNitroActive = false;
+            shieldTimeLeft = 0;
+            magnetTimeLeft = 0;
+            lastFrameTime = performance.now();
+            hornWaveRadius = 0;
+            raceGameRunning = true;
+
+            document.getElementById('gameScore').textContent = '0';
+            document.getElementById('gameSpeed').textContent = '120 km/h';
+            document.getElementById('nitroPercent').textContent = '100';
+            document.getElementById('shieldTimerText').textContent = '0s';
+            document.getElementById('magnetTimerText').textContent = '0s';
+            document.getElementById('gameOverlay').classList.add('hidden');
+
+            if (raceAnimId) cancelAnimationFrame(raceAnimId);
+            raceLoop(performance.now());
+        };
+
+        function drawCar(ctx, x, y, width, height, bodyColor, roofColor, isPlayer) {
+            ctx.save();
+            ctx.translate(x - width / 2, y - height / 2);
+
+            // Nitro alangasi (faqat o'yinchi nitro yoqqanda)
+            if (isPlayer && (isNitroActive || isGasPressed)) {
+                const flameLen = isNitroActive ? 28 + Math.random() * 14 : 12 + Math.random() * 6;
+                const flameGrad = ctx.createLinearGradient(0, height, 0, height + flameLen);
+                flameGrad.addColorStop(0, isNitroActive ? '#38bdf8' : '#f59e0b');
+                flameGrad.addColorStop(0.5, isNitroActive ? '#818cf8' : '#ef4444');
+                flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = flameGrad;
+                ctx.beginPath();
+                ctx.moveTo(8, height);
+                ctx.lineTo(14, height + flameLen);
+                ctx.lineTo(20, height);
+                ctx.moveTo(width - 20, height);
+                ctx.lineTo(width - 14, height + flameLen);
+                ctx.lineTo(width - 8, height);
+                ctx.fill();
+            }
+
+            // Mashina soyasi
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.roundRect(4, 6, width, height, 10);
+            ctx.fill();
+
+            // G'ildiraklar
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-3, 10, 4, 14);
+            ctx.fillRect(width - 1, 10, 4, 14);
+            ctx.fillRect(-3, height - 24, 4, 14);
+            ctx.fillRect(width - 1, height - 24, 4, 14);
+
+            // Korpus
+            ctx.fillStyle = isPlayer && isNitroActive ? '#38bdf8' : bodyColor;
+            ctx.beginPath();
+            ctx.roundRect(0, 0, width, height, 10);
+            ctx.fill();
+
+            // Old va orqa oynalar / tom
+            ctx.fillStyle = roofColor;
+            ctx.beginPath();
+            ctx.roundRect(5, isPlayer ? 18 : 14, width - 10, height - 34, 6);
+            ctx.fill();
+
+            // Faralar va Tormoz chiroqlari
+            if (isPlayer) {
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(5, 1, 8, 4);
+                ctx.fillRect(width - 13, 1, 8, 4);
+                // Fara nuri
+                const grad = ctx.createLinearGradient(0, -35, 0, 0);
+                grad.addColorStop(0, 'rgba(254, 240, 138, 0)');
+                grad.addColorStop(1, 'rgba(254, 240, 138, 0.35)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(2, -35, width - 4, 35);
+
+                // Tormoz bosilganda orqa qizil stop-chiroqlar
+                if (isBrakePressed) {
+                    ctx.fillStyle = '#ef4444';
+                    ctx.shadowColor = '#ef4444';
+                    ctx.shadowBlur = 12;
+                    ctx.fillRect(4, height - 3, 10, 4);
+                    ctx.fillRect(width - 14, height - 3, 10, 4);
+                    ctx.shadowBlur = 0;
+                }
+            } else {
+                // Raqib mashina orqa qizil chiroqlari
+                ctx.fillStyle = '#fca5a5';
+                ctx.fillRect(5, height - 4, 8, 3);
+                ctx.fillRect(width - 13, height - 4, 8, 3);
+            }
+
+            ctx.restore();
+
+            // Qalqon halqasi (1-tugma faol bo'lganda)
+            if (isPlayer && shieldTimeLeft > 0) {
+                ctx.save();
+                ctx.strokeStyle = '#22d3ee';
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.12)';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.ellipse(x, y, width * 0.72, height * 0.62, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawRoad(ctx, width, height) {
+            // Asfalt foni
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, width, height);
+
+            // Yo'l chetidagi neon chiziqlar
+            ctx.fillStyle = '#6366f1';
+            ctx.fillRect(6, 0, 4, height);
+            ctx.fillRect(width - 10, 0, 4, height);
+
+            // Yo'lak ajratuvchi uzuq chiziqlar
+            const laneWidth = width / 3;
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([24, 24]);
+            ctx.lineDashOffset = -roadOffset;
+
+            for (let i = 1; i <= 2; i++) {
+                ctx.beginPath();
+                ctx.moveTo(laneWidth * i, 0);
+                ctx.lineTo(laneWidth * i, height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+        }
+
+        function drawInitialRoad() {
+            const canvas = document.getElementById('raceCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            drawRoad(ctx, canvas.width, canvas.height);
+            const laneWidth = canvas.width / 3;
+            const startX = playerLane * laneWidth + laneWidth / 2;
+            const startY = canvas.height - 65;
+            drawCar(ctx, startX, startY, 42, 74, '#6366f1', '#c7d2fe', true);
+        }
+
+        function raceLoop(now = performance.now()) {
+            if (!raceGameRunning) return;
+
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            const canvas = document.getElementById('raceCanvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const laneWidth = w / 3;
+
+            // Qalqon va Magnet taymerlarini yangilash
+            if (shieldTimeLeft > 0) {
+                shieldTimeLeft = Math.max(0, shieldTimeLeft - dt);
+                document.getElementById('shieldTimerText').textContent = `${Math.ceil(shieldTimeLeft)}s`;
+            }
+            if (magnetTimeLeft > 0) {
+                magnetTimeLeft = Math.max(0, magnetTimeLeft - dt);
+                document.getElementById('magnetTimerText').textContent = `${Math.ceil(magnetTimeLeft)}s`;
+            }
+
+            // Tezlikni hisoblash (Gaz, Tormoz va Nitro ta'siri)
+            let speedMultiplier = 1;
+            if (isBrakePressed) speedMultiplier = 0.5;
+            if (isGasPressed) speedMultiplier = 1.45;
+            if (isNitroActive) {
+                speedMultiplier = 2.15;
+                nitroCharge = Math.max(0, nitroCharge - 0.65);
+                if (nitroCharge <= 0) isNitroActive = false;
+            } else if (nitroCharge < 100) {
+                nitroCharge = Math.min(100, nitroCharge + 0.12);
+            }
+            document.getElementById('nitroPercent').textContent = Math.floor(nitroCharge);
+
+            const currentSpeed = (baseSpeed + Math.floor(raceScore / 150) * 0.6) * speedMultiplier;
+            roadOffset = (roadOffset + currentSpeed) % 48;
+
+            drawRoad(ctx, w, h);
+
+            // O'yinchi mashinasini silliq harakatlantirish
+            const targetX = playerLane * laneWidth + laneWidth / 2;
+            playerVisualX += (targetX - playerVisualX) * 0.22;
+            const playerY = h - 65;
+            const carW = 42;
+            const carH = 74;
+
+            // Signal to'lqini animatsiyasi
+            if (hornWaveRadius > 0) {
+                ctx.save();
+                ctx.strokeStyle = `rgba(250, 204, 21, ${Math.max(0, 1 - hornWaveRadius / 130)})`;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(playerVisualX, playerY - 20, hornWaveRadius, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+                ctx.restore();
+                hornWaveRadius += 6;
+                if (hornWaveRadius > 130) hornWaveRadius = 0;
+            }
+
+            // Yangi raqib mashina yaratish
+            spawnTimer += currentSpeed;
+            if (spawnTimer > 155) {
+                spawnTimer = 0;
+                const lane = Math.floor(Math.random() * 3);
+                const palette = enemyPalette[Math.floor(Math.random() * enemyPalette.length)];
+                enemyCars.push({
+                    lane: lane,
+                    x: lane * laneWidth + laneWidth / 2,
+                    y: -50,
+                    speedOffset: (Math.random() - 0.3) * 1.2,
+                    color: palette
+                });
+            }
+
+            // Bonus tangalar yaratish (3-Magnet bilan tortish uchun)
+            coinSpawnTimer += currentSpeed;
+            if (coinSpawnTimer > 110) {
+                coinSpawnTimer = 0;
+                const coinLane = Math.floor(Math.random() * 3);
+                bonusCoins.push({
+                    x: coinLane * laneWidth + laneWidth / 2,
+                    y: -25,
+                    radius: 10
+                });
+            }
+
+            // Bonus tangalarni yangilash, Magnet tortishi va yig'ish
+            for (let c = bonusCoins.length - 1; c >= 0; c--) {
+                const coin = bonusCoins[c];
+                coin.y += currentSpeed * 0.85;
+
+                // Agar Magnet faol bo'lsa, tanga o'yinchi mashinasiga qarab tortiladi
+                if (magnetTimeLeft > 0) {
+                    const dx = playerVisualX - coin.x;
+                    const dy = playerY - coin.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 220 && dist > 1) {
+                        coin.x += (dx / dist) * 7.5;
+                        coin.y += (dy / dist) * 7.5;
+                    }
+                }
+
+                // Tangani chizish
+                ctx.save();
+                ctx.fillStyle = '#fbbf24';
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(coin.x, coin.y, coin.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#78350f';
+                ctx.font = 'bold 10px monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('★', coin.x, coin.y + 0.5);
+                ctx.restore();
+
+                // Mashina bilan tegishni tekshirish
+                if (Math.abs(playerVisualX - coin.x) < carW * 0.65 && Math.abs(playerY - coin.y) < carH * 0.55) {
+                    bonusCoins.splice(c, 1);
+                    raceScore += 15;
+                    document.getElementById('gameScore').textContent = raceScore;
+                    continue;
+                }
+
+                if (coin.y > h + 30) {
+                    bonusCoins.splice(c, 1);
+                }
+            }
+
+            // Raqib mashinalarni yangilash va chizish
+            for (let i = enemyCars.length - 1; i >= 0; i--) {
+                const enemy = enemyCars[i];
+                enemy.y += currentSpeed * 0.85 + enemy.speedOffset;
+                enemy.x += ((enemy.lane * laneWidth + laneWidth / 2) - enemy.x) * 0.15;
+
+                drawCar(ctx, enemy.x, enemy.y, carW, carH, enemy.color.body, enemy.color.roof, false);
+
+                // To'qnashuvni tekshirish
+                if (
+                    Math.abs(playerVisualX - enemy.x) < carW - 8 &&
+                    Math.abs(playerY - enemy.y) < carH - 10
+                ) {
+                    if (shieldTimeLeft > 0) {
+                        // Qalqon to'qnashuvni bartaraf etadi va raqib mashinani olib tashlaydi
+                        shieldTimeLeft = 0;
+                        document.getElementById('shieldTimerText').textContent = '0s';
+                        enemyCars.splice(i, 1);
+                        raceScore += 25;
+                        document.getElementById('gameScore').textContent = raceScore;
+                        showToast('🛡️ Qalqon to\'qnashuvdan saqladi!');
+                        continue;
+                    }
+                    endRaceGame();
+                    return;
+                }
+
+                // Ekrandan chiqib ketgan mashina uchun ochko
+                if (enemy.y > h + 60) {
+                    enemyCars.splice(i, 1);
+                    raceScore += isNitroActive ? 20 : 10;
+                    document.getElementById('gameScore').textContent = raceScore;
+                }
+            }
+
+            document.getElementById('gameSpeed').textContent = `${Math.round(90 + currentSpeed * 18)} km/h`;
+
+            // O'yinchi mashinasini chizish
+            drawCar(ctx, playerVisualX, playerY, carW, carH, '#6366f1', '#c7d2fe', true);
+
+            raceAnimId = requestAnimationFrame(raceLoop);
+        }
+
+        function endRaceGame() {
+            raceGameRunning = false;
+            if (raceAnimId) cancelAnimationFrame(raceAnimId);
+
+            if (raceScore > raceHighScore) {
+                raceHighScore = raceScore;
+                localStorage.setItem('calc_race_highscore', String(raceHighScore));
+                document.getElementById('gameHighScore').textContent = raceHighScore;
+            }
+
+            document.getElementById('gameOverlayIcon').innerHTML = '<i class="fa-solid fa-burst text-rose-500"></i>';
+            document.getElementById('gameOverlayTitle').textContent = 'Avariya! O\'yin tugadi';
+            document.getElementById('gameOverlayDesc').textContent = `To'plangan ochko: ${raceScore} • Rekord: ${raceHighScore}`;
+            document.getElementById('gameOverlay').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
